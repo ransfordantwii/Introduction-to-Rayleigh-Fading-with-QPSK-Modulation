@@ -1,0 +1,49 @@
+%% Author and his affiliation
+% This program is implemented by Ransford Antwi
+% Undergraduate Student
+% Hamtpon  University , Hampton VA,USA
+% 
+clc;
+clear all;
+close all;
+pause(0.05)
+N_all = [517*10^3*ones(1,6) 517*10^3*ones(1,5)];% we can change N
+Eb_N0_dB = [0:2:20]; % multiple Eb/N0 values
+for ii = 1:length(Eb_N0_dB)
+    ii
+    N = N_all(ii);
+    s_data = (1/sqrt(2))*rand(1,N)>0.5;
+    %% Modulation
+    ip = qpsk(s_data);
+    s = ip; % normalization of energy to 1
+    Noise1 = 1/sqrt(2)*[randn(1,N/2) + j*randn(1,N/2)]; % white guassian noise, 0dB variance
+    h = 1/sqrt(2)*[randn(1,N/2/517) + j*randn(1,N/2/517)]; % Rayleigh channel
+    h = h'*ones(1,517);
+    h = reshape(h',1,size(h,1)*size(h,2));
+    %% Add noise
+    y = h.*s + 10^(-Eb_N0_dB(ii)/20)*Noise1; % additive white gaussian noise
+    %% Equalization
+    yeq = y./h;
+    %% Demodulation
+    shat = detect_qpsk(yeq);
+    nErr(ii) = size(find([s_data- shat]),2); % couting the number of errors
+    a=find([s_data- shat]);
+end
+simBer_QPSK = nErr./N_all;
+EbN0Lin = 10.^(Eb_N0_dB/10);
+theoryBer_QPSK = 0.5.*(1-sqrt(EbN0Lin./(EbN0Lin+1)));
+theoryBerAWGN = 0.5*erfc(sqrt(10.^(Eb_N0_dB/10)));
+close all
+figure
+semilogy(Eb_N0_dB,theoryBer_QPSK,'b.-');
+hold on
+semilogy(Eb_N0_dB,simBer_QPSK,'mx-');
+hold on
+semilogy(Eb_N0_dB,theoryBerAWGN,'r*-');
+axis([0 20 10^-7 1])
+grid on
+legend('theory-QPSK-fading', 'simulation-QPSK-fading','theory-QPSK-AWGN');
+xlabel('Es/No, dB')
+ylabel('Bit Error Rate')
+title({'Ransford Antwi ID: 00558567','Bit error probability curve for QPSK'})
+save Quesc_data simBer_QPSK theoryBer_QPSK theoryBerAWGN Eb_N0_dB
